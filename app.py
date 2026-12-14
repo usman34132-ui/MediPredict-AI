@@ -1,85 +1,3 @@
-import streamlit as st
-import pandas as pd
-import joblib
-from html import escape
-from pathlib import Path
-
-from io import BytesIO
-from datetime import datetime, timezone
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4
-
-def prediction_pdf(name, model_name, score, pred, values):
-    buffer = BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=42, leftMargin=42, topMargin=36, bottomMargin=42)
-    styles = getSampleStyleSheet()
-    navy = colors.HexColor('#10243c')
-    teal = colors.HexColor('#087e83')
-    accent = colors.HexColor('#b91c1c') if pred == 1 else teal
-    styles.add(ParagraphStyle(name='Brand', fontSize=23, leading=29, textColor=colors.white, fontName='Helvetica-Bold'))
-    styles.add(ParagraphStyle(name='White', fontSize=10, leading=15, textColor=colors.white))
-    styles.add(ParagraphStyle(name='Score', fontSize=32, leading=38, textColor=accent, fontName='Helvetica-Bold'))
-    styles.add(ParagraphStyle(name='Section', fontSize=13, leading=18, textColor=navy, fontName='Helvetica-Bold', spaceBefore=10, spaceAfter=7))
-    def para(value, style='BodyText'):
-        return Paragraph(escape(str(value)), styles[style])
-    header = Table([[para('Khawaja Ki LAB (KKL)', 'Brand')], [para('MediPredict AI', 'White')], [para('HEALTH INTELLIGENCE LAB | RESEARCH PREDICTION REPORT', 'White')]], colWidths=[511])
-    header.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,-1),navy),('LEFTPADDING',(0,0),(-1,-1),16),('TOPPADDING',(0,0),(-1,-1),8),('BOTTOMPADDING',(0,0),(-1,-1),8)]))
-    pct = min(100,max(0,score*100))
-    status = 'Positive dataset class' if pred == 1 else 'Negative dataset class'
-    bar = Table([['','']], colWidths=[max(0.01,511*pct/100),max(0.01,511*(1-pct/100))], rowHeights=[8])
-    bar.setStyle(TableStyle([('BACKGROUND',(0,0),(0,0),accent),('BACKGROUND',(1,0),(1,0),colors.HexColor('#e2e8f0'))]))
-    story = [header, Spacer(1,15), para(name+' Prediction Report','Title'), para('Generated: '+datetime.now(timezone.utc).strftime('%d %b %Y, %H:%M UTC')), Spacer(1,10), para(f'{pct:.1f}%','Score'), para('Uncalibrated model score (not clinical probability)'), Spacer(1,8), bar, Spacer(1,10), para(f'{status} | Class {pred}','Section'), para('Selected model: '+str(model_name)), para('Entered input values','Section')]
-    pairs = list(values.items())
-    rows = []
-    for i in range(0,len(pairs),2):
-        row=[]
-        for k,v in pairs[i:i+2]: row.extend([para(k),para(v)])
-        if len(row)==2: row.extend(['',''])
-        rows.append(row)
-    if rows:
-        t=Table(rows,colWidths=[170,85,170,86]); t.setStyle(TableStyle([('ROWBACKGROUNDS',(0,0),(-1,-1),[colors.HexColor('#f1f5f9'),colors.white]),('VALIGN',(0,0),(-1,-1),'TOP'),('BOTTOMPADDING',(0,0),(-1,-1),5),('TOPPADDING',(0,0),(-1,-1),5)])); story.append(t)
-    story.extend([para('Research disclaimer','Section'),para('For academic research only. This output is not a medical diagnosis or a clinically validated probability. Neither predicted class rules disease in or out.'),Spacer(1,12),para('Project By Safi Ur Rehman | BSD-030 | 5th Semester','Section')])
-    doc.build(story)
-    return buffer.getvalue()
-
-st.set_page_config(page_title='MediPredict AI', page_icon='🩺', layout='wide')
-ROOT = Path(__file__).parent
-st.markdown("""<style>
-.stApp {background:#f2f6fb;color:#14243b} .block-container {max-width:1440px;padding-top:2rem;padding-bottom:3rem}
-[data-testid="stSidebar"] {background:#10243c} [data-testid="stSidebar"] h1,[data-testid="stSidebar"] h2,[data-testid="stSidebar"] h3,[data-testid="stSidebar"] p,[data-testid="stSidebar"] label,[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {color:#eaf3ff!important}
-[data-testid="stSidebar"] [data-baseweb="select"] {color:#14243b} [data-testid="stSidebar"] hr {border-color:#38516b}
-.hero {position:relative;overflow:hidden;background:linear-gradient(115deg,#10243c 0%,#16486a 65%,#087e83 100%);color:#fff;padding:42px;border-radius:24px;margin-bottom:24px;box-shadow:0 12px 30px #10243c22}
-.hero h1 {font-size:clamp(32px,5vw,58px);color:white;letter-spacing:-2px;margin:12px 0;line-height:1.08} .hero p {color:#d3e8f5;max-width:720px;font-size:17px;line-height:1.6} .eyebrow {font-size:12px;font-weight:700;letter-spacing:2px;color:#80f1dc} .credit {font-size:13px;color:#d3e8f5;margin-top:24px;border-top:1px solid #ffffff30;padding-top:16px}
-[data-testid="stMetric"] {background:white;border:1px solid #dce6ef;border-radius:18px;padding:20px;box-shadow:0 5px 16px #10243c08} [data-testid="stMetricValue"] {color:#087e83;font-weight:750} [data-testid="stMetricLabel"] {color:#52667b}
-.tile {background:white;border:1px solid #dce6ef;border-radius:18px;padding:24px;min-height:180px;margin:6px 0 12px;box-shadow:0 5px 16px #10243c08} .tile h3 {color:#10243c;margin:8px 0;font-size:22px} .tile p {color:#52667b;font-size:15px;line-height:1.5} .tag {color:#087e83;font-weight:700;font-size:12px;letter-spacing:1px}
-.stButton button,.stFormSubmitButton button {background:#087e83;color:white;border:0;border-radius:12px;font-weight:700;padding:10px 20px} .stButton button:hover,.stFormSubmitButton button:hover {background:#06666c;color:white} [data-testid="stForm"] {background:white;border:1px solid #dce6ef;border-radius:20px;padding:24px} [data-testid="stImage"] {background:white;border-radius:16px;padding:12px;border:1px solid #dce6ef} h2,h3 {color:#10243c} .footer {border-top:1px solid #dce6ef;margin-top:40px;padding:24px 0;color:#52667b;font-size:13px} .sidebrand {font-size:24px;font-weight:800;color:#fff;letter-spacing:-1px} .sidecaption {color:#8db5d2;font-size:12px;letter-spacing:1px}
-@media(max-width:700px){.hero{padding:24px}.block-container{padding-top:1rem}.tile{min-height:0}}
-</style>""", unsafe_allow_html=True)
-with st.sidebar:
-    st.markdown('<div class="sidebrand">✚ MediPredict AI</div><div class="sidecaption">HEALTH INTELLIGENCE LAB</div>',unsafe_allow_html=True)
-    st.divider()
-    name = st.selectbox('Disease module', ['Diabetes','Heart Disease','Stroke'])
-    page = st.radio('Workspace',['Overview','Prediction','Model performance','EDA gallery','Explainability'],format_func=lambda p:{'Overview':'◈  Overview','Prediction':'✚  Prediction','Model performance':'▥  Model performance','EDA gallery':'▧  EDA gallery','Explainability':'◎  Explainability'}[p])
-    st.divider()
-    st.markdown('**Project by Safi Ur Rehman**  \nBSD-030 · 5th Semester')
-key = {'Diabetes':'diabetes','Heart Disease':'heart','Stroke':'stroke'}[name]
-st.markdown(f'''<div class="hero"><div class="eyebrow">MEDIPREDICT AI &nbsp; / &nbsp; {page.upper()}</div><h1>{'Data-driven health intelligence.' if page=='Overview' else name+' · '+page}</h1><p>Explore machine learning for disease classification through three research modules, comparative analytics and interpretable model insights.</p><div class="credit">PROJECT BY <b>Safi Ur Rehman</b> &nbsp; · &nbsp; BSD-030 &nbsp; · &nbsp; 5th Semester</div></div>''',unsafe_allow_html=True)
-st.caption('Research prototype only • Not a diagnosis or clinical risk estimate • Do not enter identifying information.')
-folder = ROOT/'results'/key
-@st.cache_resource
-def load(k):
-    return joblib.load(ROOT/'models'/f'{k}_model.pkl'), joblib.load(ROOT/'models'/f'{k}_metadata.pkl')
-
-def engineer(x,k):
-    x=x.copy()
-    if k=='diabetes':
-        x['BMI_Age_Interaction']=x.BMI*x.Age
-        x['Cardiovascular_Factors']=x.HighBP+x.HighChol+x.HeartDiseaseorAttack+x.Stroke
-        x['Lifestyle_Factors']=x.Smoker+1-x.PhysActivity+1-x.Fruits+1-x.Veggies
-    elif k=='heart':
-        x['Health_Burden']=x.PhysicalHealth+x.MentalHealth
         x['BMI_Sleep_Interaction']=x.BMI*x.SleepTime
     else:
         x['Age_Glucose_Interaction']=x.age*x.avg_glucose_level
@@ -125,24 +43,43 @@ elif page=='Prediction':
     try:
         model,meta=load(key)
         st.caption('Selected model: '+meta['model_name'])
-        with st.form('prediction'):
+        with st.form('prediction_'+key):
+            st.markdown('### Patient information')
+            st.caption('Use fictional details for academic demonstration. Details are not saved to a database.')
+            a,b=st.columns(2)
+            patient_name=a.text_input('Patient full name *',max_chars=100)
+            referred_by=b.text_input('Referred by (optional)',max_chars=100)
+            st.markdown('### Assessment inputs')
             cols=st.columns(3); values={}
             for i,f in enumerate(meta['input_features']):
                 with cols[i%3]: values[f]=field(f)
             submitted=st.form_submit_button('Run research prediction')
-        if submitted:
+        if submitted and not patient_name.strip():
+            st.warning('Enter a fictional patient name before running the prediction.')
+        if submitted and patient_name.strip():
+            if key=='diabetes':
+                age_display=ages[int(values['Age'])-1]
+                gender_display=['Female','Male'][int(values['Sex'])]
+            elif key=='heart':
+                age_display=values['AgeCategory']; gender_display=values['Sex']
+            else:
+                age_display=values['age']; gender_display=values['gender']
+            now=datetime.now(timezone.utc)
+            patient={'Patient name':patient_name.strip(),'Patient ID':'KKL-P-'+uuid4().hex[:12].upper(),'Report ID':'KKL-R-'+uuid4().hex[:12].upper(),'Age / age group':age_display,'Gender / sex':gender_display,'Referred by':referred_by.strip() or 'Not specified','Assessment date & time':now.strftime('%d %b %Y, %H:%M UTC')}
             x=engineer(pd.DataFrame([values]),key)[meta['model_features']]
             score=float(model.predict_proba(x)[0,1]); pred=int(model.predict(x)[0])
             pct=min(100.,max(0.,score*100))
             accent='#b91c1c' if pred==1 else '#087e83'
             status='Positive class detected' if pred==1 else 'Negative class detected'
-            headline=f'Elevated {name} Risk Indicator' if pred==1 else f'Lower {name} Risk Indicator'
+            headline=f'{name} — Positive Classification' if pred==1 else f'{name} — Negative Classification'
             st.markdown(f'''<div style="background:white;border:1px solid #dce6ef;border-radius:24px;overflow:hidden;margin:24px 0;box-shadow:0 12px 30px #10243c12">
 <div style="background:linear-gradient(115deg,#10243c,#16486a);padding:26px;color:white"><div class="eyebrow">MEDIPREDICT AI / RESEARCH ASSESSMENT</div><h2 style="color:white;margin:8px 0">{name} Prediction Report</h2><div style="color:#d3e8f5">Analysis completed successfully</div></div>
 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:32px;padding:30px"><div style="width:170px;height:170px;border-radius:50%;background:conic-gradient({accent} {pct}%,#e5e7eb 0);display:grid;place-items:center;flex-shrink:0"><div style="background:white;border-radius:50%;width:148px;height:148px;display:flex;flex-direction:column;align-items:center;justify-content:center"><strong style="font-size:34px;color:#14243b">{pct:.1f}%</strong><span style="font-size:11px;color:#52667b">MODEL SCORE</span></div></div><div style="flex:1;min-width:200px"><div style="color:{accent};font-weight:700;letter-spacing:1px;font-size:12px">{status.upper()}</div><h2 style="color:#14243b;margin:10px 0">{headline}</h2><p style="color:#52667b">Model output: Class {pred}<br>Selected model: {escape(str(meta['model_name']))}</p></div></div>
 <div style="padding:20px 30px;border-top:1px solid #dce6ef;color:#52667b;font-size:14px">Uncalibrated model score, not a clinical probability. The predicted class reflects the dataset label, not a diagnosis or future disease risk. Neither class rules disease in or out.</div></div>''',unsafe_allow_html=True)
-            report=prediction_pdf(name,meta['model_name'],score,pred,values)
-            st.download_button('Download PDF prediction report',report,file_name=f'{key}_research_report.pdf',mime='application/pdf',on_click='ignore')
+            st.subheader('Patient assessment details')
+            st.table(pd.DataFrame(list(patient.items()),columns=['Field','Details']))
+            report=prediction_pdf(name,meta['model_name'],score,pred,values,patient)
+            st.download_button('Download PDF prediction report',report,file_name=f'{patient["Report ID"]}_{key}.pdf',mime='application/pdf',on_click='ignore')
     except Exception as e: st.error(f'Cannot run prediction: {e}')
 elif page=='Model performance':
     st.subheader(name+' — evaluation')
