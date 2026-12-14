@@ -4,6 +4,46 @@ import joblib
 from html import escape
 from pathlib import Path
 
+from io import BytesIO
+from datetime import datetime, timezone
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+
+def prediction_pdf(name, model_name, score, pred, values):
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=42, leftMargin=42, topMargin=36, bottomMargin=42)
+    styles = getSampleStyleSheet()
+    navy = colors.HexColor('#10243c')
+    teal = colors.HexColor('#087e83')
+    accent = colors.HexColor('#b91c1c') if pred == 1 else teal
+    styles.add(ParagraphStyle(name='Brand', fontSize=23, leading=29, textColor=colors.white, fontName='Helvetica-Bold'))
+    styles.add(ParagraphStyle(name='White', fontSize=10, leading=15, textColor=colors.white))
+    styles.add(ParagraphStyle(name='Score', fontSize=32, leading=38, textColor=accent, fontName='Helvetica-Bold'))
+    styles.add(ParagraphStyle(name='Section', fontSize=13, leading=18, textColor=navy, fontName='Helvetica-Bold', spaceBefore=10, spaceAfter=7))
+    def para(value, style='BodyText'):
+        return Paragraph(escape(str(value)), styles[style])
+    header = Table([[para('MediPredict AI', 'Brand')], [para('HEALTH INTELLIGENCE LAB | RESEARCH PREDICTION REPORT', 'White')]], colWidths=[511])
+    header.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,-1),navy),('LEFTPADDING',(0,0),(-1,-1),16),('TOPPADDING',(0,0),(-1,-1),8),('BOTTOMPADDING',(0,0),(-1,-1),8)]))
+    pct = min(100,max(0,score*100))
+    status = 'Positive dataset class' if pred == 1 else 'Negative dataset class'
+    bar = Table([['','']], colWidths=[max(0.01,511*pct/100),max(0.01,511*(1-pct/100))], rowHeights=[8])
+    bar.setStyle(TableStyle([('BACKGROUND',(0,0),(0,0),accent),('BACKGROUND',(1,0),(1,0),colors.HexColor('#e2e8f0'))]))
+    story = [header, Spacer(1,15), para(name+' Prediction Report','Title'), para('Generated: '+datetime.now(timezone.utc).strftime('%d %b %Y, %H:%M UTC')), Spacer(1,10), para(f'{pct:.1f}%','Score'), para('Uncalibrated model score (not clinical probability)'), Spacer(1,8), bar, Spacer(1,10), para(f'{status} | Class {pred}','Section'), para('Selected model: '+str(model_name)), para('Entered input values','Section')]
+    pairs = list(values.items())
+    rows = []
+    for i in range(0,len(pairs),2):
+        row=[]
+        for k,v in pairs[i:i+2]: row.extend([para(k),para(v)])
+        if len(row)==2: row.extend(['',''])
+        rows.append(row)
+    if rows:
+        t=Table(rows,colWidths=[170,85,170,86]); t.setStyle(TableStyle([('ROWBACKGROUNDS',(0,0),(-1,-1),[colors.HexColor('#f1f5f9'),colors.white]),('VALIGN',(0,0),(-1,-1),'TOP'),('BOTTOMPADDING',(0,0),(-1,-1),5),('TOPPADDING',(0,0),(-1,-1),5)])); story.append(t)
+    story.extend([para('Research disclaimer','Section'),para('For academic research only. This output is not a medical diagnosis or a clinically validated probability. Neither predicted class rules disease in or out.'),Spacer(1,12),para('Project By Safi Ur Rehman | BSD-030 | 5th Semester','Section')])
+    doc.build(story)
+    return buffer.getvalue()
+
 st.set_page_config(page_title='MediPredict AI', page_icon='🩺', layout='wide')
 ROOT = Path(__file__).parent
 st.markdown("""<style>
@@ -101,8 +141,8 @@ elif page=='Prediction':
 <div style="background:linear-gradient(115deg,#10243c,#16486a);padding:26px;color:white"><div class="eyebrow">MEDIPREDICT AI / RESEARCH ASSESSMENT</div><h2 style="color:white;margin:8px 0">{name} Prediction Report</h2><div style="color:#d3e8f5">Analysis completed successfully</div></div>
 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:32px;padding:30px"><div style="width:170px;height:170px;border-radius:50%;background:conic-gradient({accent} {pct}%,#e5e7eb 0);display:grid;place-items:center;flex-shrink:0"><div style="background:white;border-radius:50%;width:148px;height:148px;display:flex;flex-direction:column;align-items:center;justify-content:center"><strong style="font-size:34px;color:#14243b">{pct:.1f}%</strong><span style="font-size:11px;color:#52667b">MODEL SCORE</span></div></div><div style="flex:1;min-width:200px"><div style="color:{accent};font-weight:700;letter-spacing:1px;font-size:12px">{status.upper()}</div><h2 style="color:#14243b;margin:10px 0">{headline}</h2><p style="color:#52667b">Model output: Class {pred}<br>Selected model: {escape(str(meta['model_name']))}</p></div></div>
 <div style="padding:20px 30px;border-top:1px solid #dce6ef;color:#52667b;font-size:14px">Uncalibrated model score, not a clinical probability. The predicted class reflects the dataset label, not a diagnosis or future disease risk. Neither class rules disease in or out.</div></div>''',unsafe_allow_html=True)
-            report=f'MediPredict AI - Research Prediction Report\nDisease: {name}\nModel: {meta["model_name"]}\nModel score (uncalibrated): {score:.3f}\nPredicted dataset class: {pred} ({status})\nAcademic research only; not a medical diagnosis or clinical probability.\nProject By Safi Ur Rehman | BSD-030 | 5th Semester'
-            st.download_button('Download prediction report',report,file_name=f'{key}_research_report.txt',mime='text/plain')
+            report=prediction_pdf(name,meta['model_name'],score,pred,values)
+            st.download_button('Download PDF prediction report',report,file_name=f'{key}_research_report.pdf',mime='application/pdf',on_click='ignore')
     except Exception as e: st.error(f'Cannot run prediction: {e}')
 elif page=='Model performance':
     st.subheader(name+' — evaluation')
