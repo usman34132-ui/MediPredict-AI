@@ -24,7 +24,7 @@ def prediction_pdf(name, model_name, score, pred, values):
     styles.add(ParagraphStyle(name='Section', fontSize=13, leading=18, textColor=navy, fontName='Helvetica-Bold', spaceBefore=10, spaceAfter=7))
     def para(value, style='BodyText'):
         return Paragraph(escape(str(value)), styles[style])
-    header = Table([[para('MediPredict AI', 'Brand')], [para('HEALTH INTELLIGENCE LAB | RESEARCH PREDICTION REPORT', 'White')]], colWidths=[511])
+    header = Table([[para('Khawaja Ki LAB (KKL)', 'Brand')], [para('MediPredict AI', 'White')], [para('HEALTH INTELLIGENCE LAB | RESEARCH PREDICTION REPORT', 'White')]], colWidths=[511])
     header.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,-1),navy),('LEFTPADDING',(0,0),(-1,-1),16),('TOPPADDING',(0,0),(-1,-1),8),('BOTTOMPADDING',(0,0),(-1,-1),8)]))
     pct = min(100,max(0,score*100))
     status = 'Positive dataset class' if pred == 1 else 'Negative dataset class'
