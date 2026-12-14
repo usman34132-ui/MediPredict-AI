@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
 import joblib
+from html import escape
 from pathlib import Path
 
 st.set_page_config(page_title='MediPredict AI', page_icon='🩺', layout='wide')
@@ -92,10 +93,16 @@ elif page=='Prediction':
         if submitted:
             x=engineer(pd.DataFrame([values]),key)[meta['model_features']]
             score=float(model.predict_proba(x)[0,1]); pred=int(model.predict(x)[0])
-            st.metric('Uncalibrated model score',f'{score:.3f}')
-            st.progress(min(1.,max(0.,score)))
-            st.write('Model output class:',pred)
-            st.caption('Class 1 = positive dataset label; class 0 = negative dataset label. Neither rules in nor rules out disease.')
+            pct=min(100.,max(0.,score*100))
+            accent='#b91c1c' if pred==1 else '#087e83'
+            status='Positive class detected' if pred==1 else 'Negative class detected'
+            headline=f'Elevated {name} Risk Indicator' if pred==1 else f'Lower {name} Risk Indicator'
+            st.markdown(f'''<div style="background:white;border:1px solid #dce6ef;border-radius:24px;overflow:hidden;margin:24px 0;box-shadow:0 12px 30px #10243c12">
+<div style="background:linear-gradient(115deg,#10243c,#16486a);padding:26px;color:white"><div class="eyebrow">MEDIPREDICT AI / RESEARCH ASSESSMENT</div><h2 style="color:white;margin:8px 0">{name} Prediction Report</h2><div style="color:#d3e8f5">Analysis completed successfully</div></div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:32px;padding:30px"><div style="width:170px;height:170px;border-radius:50%;background:conic-gradient({accent} {pct}%,#e5e7eb 0);display:grid;place-items:center;flex-shrink:0"><div style="background:white;border-radius:50%;width:148px;height:148px;display:flex;flex-direction:column;align-items:center;justify-content:center"><strong style="font-size:34px;color:#14243b">{pct:.1f}%</strong><span style="font-size:11px;color:#52667b">MODEL SCORE</span></div></div><div style="flex:1;min-width:200px"><div style="color:{accent};font-weight:700;letter-spacing:1px;font-size:12px">{status.upper()}</div><h2 style="color:#14243b;margin:10px 0">{headline}</h2><p style="color:#52667b">Model output: Class {pred}<br>Selected model: {escape(str(meta['model_name']))}</p></div></div>
+<div style="padding:20px 30px;border-top:1px solid #dce6ef;color:#52667b;font-size:14px">Uncalibrated model score, not a clinical probability. The predicted class reflects the dataset label, not a diagnosis or future disease risk. Neither class rules disease in or out.</div></div>''',unsafe_allow_html=True)
+            report=f'MediPredict AI - Research Prediction Report\nDisease: {name}\nModel: {meta["model_name"]}\nModel score (uncalibrated): {score:.3f}\nPredicted dataset class: {pred} ({status})\nAcademic research only; not a medical diagnosis or clinical probability.\nProject By Safi Ur Rehman | BSD-030 | 5th Semester'
+            st.download_button('Download prediction report',report,file_name=f'{key}_research_report.txt',mime='text/plain')
     except Exception as e: st.error(f'Cannot run prediction: {e}')
 elif page=='Model performance':
     st.subheader(name+' — evaluation')
