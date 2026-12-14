@@ -5,12 +5,27 @@ from pathlib import Path
 
 st.set_page_config(page_title='MediPredict AI', page_icon='🩺', layout='wide')
 ROOT = Path(__file__).parent
-st.markdown('''<style>.stApp {background: #f4f8fb;color:#142b3a} [data-testid="stSidebar"] {background:#e3f0f1} .hero {background:#103f49;color:white;padding:32px;border-radius:18px;margin-bottom:24px} </style>''', unsafe_allow_html=True)
-st.markdown('<div class="hero"><h1>MediPredict AI</h1><p>Multi-disease prediction · Ensemble machine learning · Research dashboard</p></div>', unsafe_allow_html=True)
-st.warning('Educational research prototype only. Not a diagnosis, clinical risk estimate, or substitute for medical care. Do not enter identifying information.')
-name = st.sidebar.selectbox('Disease module', ['Diabetes','Heart Disease','Stroke'])
+st.markdown("""<style>
+.stApp {background:#f2f6fb;color:#14243b} .block-container {max-width:1440px;padding-top:2rem;padding-bottom:3rem}
+[data-testid="stSidebar"] {background:#10243c} [data-testid="stSidebar"] h1,[data-testid="stSidebar"] h2,[data-testid="stSidebar"] h3,[data-testid="stSidebar"] p,[data-testid="stSidebar"] label,[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {color:#eaf3ff!important}
+[data-testid="stSidebar"] [data-baseweb="select"] {color:#14243b} [data-testid="stSidebar"] hr {border-color:#38516b}
+.hero {position:relative;overflow:hidden;background:linear-gradient(115deg,#10243c 0%,#16486a 65%,#087e83 100%);color:#fff;padding:42px;border-radius:24px;margin-bottom:24px;box-shadow:0 12px 30px #10243c22}
+.hero h1 {font-size:clamp(32px,5vw,58px);color:white;letter-spacing:-2px;margin:12px 0;line-height:1.08} .hero p {color:#d3e8f5;max-width:720px;font-size:17px;line-height:1.6} .eyebrow {font-size:12px;font-weight:700;letter-spacing:2px;color:#80f1dc} .credit {font-size:13px;color:#d3e8f5;margin-top:24px;border-top:1px solid #ffffff30;padding-top:16px}
+[data-testid="stMetric"] {background:white;border:1px solid #dce6ef;border-radius:18px;padding:20px;box-shadow:0 5px 16px #10243c08} [data-testid="stMetricValue"] {color:#087e83;font-weight:750} [data-testid="stMetricLabel"] {color:#52667b}
+.tile {background:white;border:1px solid #dce6ef;border-radius:18px;padding:24px;min-height:180px;margin:6px 0 12px;box-shadow:0 5px 16px #10243c08} .tile h3 {color:#10243c;margin:8px 0;font-size:22px} .tile p {color:#52667b;font-size:15px;line-height:1.5} .tag {color:#087e83;font-weight:700;font-size:12px;letter-spacing:1px}
+.stButton button,.stFormSubmitButton button {background:#087e83;color:white;border:0;border-radius:12px;font-weight:700;padding:10px 20px} .stButton button:hover,.stFormSubmitButton button:hover {background:#06666c;color:white} [data-testid="stForm"] {background:white;border:1px solid #dce6ef;border-radius:20px;padding:24px} [data-testid="stImage"] {background:white;border-radius:16px;padding:12px;border:1px solid #dce6ef} h2,h3 {color:#10243c} .footer {border-top:1px solid #dce6ef;margin-top:40px;padding:24px 0;color:#52667b;font-size:13px} .sidebrand {font-size:24px;font-weight:800;color:#fff;letter-spacing:-1px} .sidecaption {color:#8db5d2;font-size:12px;letter-spacing:1px}
+@media(max-width:700px){.hero{padding:24px}.block-container{padding-top:1rem}.tile{min-height:0}}
+</style>""", unsafe_allow_html=True)
+with st.sidebar:
+    st.markdown('<div class="sidebrand">✚ MediPredict AI</div><div class="sidecaption">HEALTH INTELLIGENCE LAB</div>',unsafe_allow_html=True)
+    st.divider()
+    name = st.selectbox('Disease module', ['Diabetes','Heart Disease','Stroke'])
+    page = st.radio('Workspace',['Overview','Prediction','Model performance','EDA gallery','Explainability'],format_func=lambda p:{'Overview':'◈  Overview','Prediction':'✚  Prediction','Model performance':'▥  Model performance','EDA gallery':'▧  EDA gallery','Explainability':'◎  Explainability'}[p])
+    st.divider()
+    st.markdown('**Project by Safi Ur Rehman**  \nBSD-030 · 5th Semester')
 key = {'Diabetes':'diabetes','Heart Disease':'heart','Stroke':'stroke'}[name]
-page = st.sidebar.radio('Navigation',['Overview','Prediction','Model performance','EDA gallery','Explainability'])
+st.markdown(f'''<div class="hero"><div class="eyebrow">MEDIPREDICT AI &nbsp; / &nbsp; {page.upper()}</div><h1>{'Data-driven health intelligence.' if page=='Overview' else name+' · '+page}</h1><p>Explore machine learning for disease classification through three research modules, comparative analytics and interpretable model insights.</p><div class="credit">PROJECT BY <b>Safi Ur Rehman</b> &nbsp; · &nbsp; BSD-030 &nbsp; · &nbsp; 5th Semester</div></div>''',unsafe_allow_html=True)
+st.caption('Research prototype only • Not a diagnosis or clinical risk estimate • Do not enter identifying information.')
 folder = ROOT/'results'/key
 @st.cache_resource
 def load(k):
@@ -54,11 +69,16 @@ def field(f):
     raise ValueError(f'Unsupported feature: {f}')
 
 if page=='Overview':
-    st.subheader('Research overview')
-    a,b,c=st.columns(3)
-    a.metric('Dataset records','578,585'); b.metric('Disease modules','3'); c.metric('Model configurations','12')
-    st.write('Compare Logistic Regression, Random Forest, Gradient Boosting and XGBoost using the exported research results.')
-    st.info('These datasets describe disease status or history; the models do not establish future disease onset.')
+    a,b,c,d=st.columns(4)
+    a.metric('Dataset records','578,585'); b.metric('Disease modules','03'); c.metric('ML algorithms','04'); d.metric('Model configurations','12')
+    st.subheader('Explore disease modules')
+    for col,(title,count,desc) in zip(st.columns(3),[('Diabetes','253,680','Explore metabolic and lifestyle indicators.'),('Heart Disease','319,795','Explore cardiovascular and general health indicators.'),('Stroke','5,110','Explore demographic and clinical indicators.')]):
+        with col:
+            st.markdown(f'<div class="tile"><div class="tag">RESEARCH MODULE</div><h3>{title}</h3><p>{desc}</p><b>{count} dataset records</b></div>',unsafe_allow_html=True)
+    st.subheader('Machine learning research workflow')
+    for col,(title,desc) in zip(st.columns(3),[('01 / Explore','Inspect distributions and relationships in the EDA gallery.'),('02 / Compare','Compare Logistic Regression, Random Forest, Gradient Boosting and XGBoost.'),('03 / Interpret','Review prediction outputs and global feature importance.')]):
+        with col: st.markdown(f'<div class="tile"><h3>{title}</h3><p>{desc}</p></div>',unsafe_allow_html=True)
+    st.info('Choose a disease and workspace from the sidebar to begin. The datasets describe disease status or history, not future disease onset.')
 elif page=='Prediction':
     st.subheader(name+' — research prediction')
     try:
@@ -91,8 +111,9 @@ elif page=='EDA gallery':
     st.subheader(name+' — exploratory analysis')
     images=[p for p in sorted(folder.glob('*.png')) if not any(s in p.stem.lower() for s in ['roc_curve','confusion','precision_recall','cross_validation','model_comparison','feature_importance'])]
     if not images: st.info('Upload exported EDA figures.')
-    for i,p in enumerate(images):
-        st.image(str(p),caption=p.stem)
+    for i in range(0,len(images),2):
+        for col,p in zip(st.columns(2),images[i:i+2]):
+            with col: st.image(str(p),caption=p.stem.replace('_',' ').title())
 else:
     st.subheader(name+' — permutation importance')
     p=folder/'feature_importance.csv'
@@ -100,3 +121,5 @@ else:
         df=pd.read_csv(p); st.dataframe(df,hide_index=True); st.bar_chart(df.head(15).set_index('Feature')['Importance'])
         st.caption('Global model importance, not causal effects or individual explanations.')
     else: st.info('Upload the exported feature importance CSV.')
+
+st.markdown('<div class="footer"><b>MediPredict AI</b> · Academic machine learning project<br>Project by Safi Ur Rehman · BSD-030 · 5th Semester<br>Educational research only — not for clinical decisions.</div>',unsafe_allow_html=True)
