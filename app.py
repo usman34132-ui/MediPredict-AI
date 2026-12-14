@@ -75,7 +75,7 @@ st.markdown("""<style>
 @media(max-width:700px){.hero{padding:24px}.block-container{padding-top:1rem}.tile{min-height:0}}
 </style>""", unsafe_allow_html=True)
 with st.sidebar:
-    st.markdown('<div class="sidebrand">✚ MediPredict AI</div><div class="sidecaption">PROFESSIONAL EDITION / V3.0</div>',unsafe_allow_html=True)
+    st.markdown('<div class="sidebrand">✚ MediPredict AI</div>',unsafe_allow_html=True)
     dark=st.toggle('Dark mode')
     name=st.selectbox('Disease module',['Diabetes','Heart Disease','Stroke'])
     page=st.radio('Workspace',['Overview','Patient Registration','Prediction','Multi-Disease Assessment','Prediction History','Dataset Explorer','Model performance','EDA gallery','Explainability','How It Works','About Us','FAQs','Contact Us','System Status'])
@@ -210,7 +210,7 @@ elif page=='Prediction History':
             st.dataframe(pd.DataFrame([{k:i[k] for k in ['name','model','score','pred']} for i in r['items']]))
             st.download_button('Download PDF',r['pdf'],file_name=r['patient']['Report ID']+'.pdf',key=r['patient']['Report ID'])
 elif page=='Dataset Explorer':
-    p=ROOT/'datasets'/f'{key}.csv.csv'
+    p=next((p for p in (ROOT/'datasets'/f'{key}.csv.gz', ROOT/'datasets'/f'{key}.csv.csv', ROOT/'datasets'/f'{key}.csv') if p.is_file()), ROOT/'datasets'/f'{key}.csv.csv')
     if not p.exists():
         st.info('Upload the datasets folder to enable raw dataset exploration.')
     else:
@@ -235,7 +235,7 @@ elif page=='Contact Us':
 elif page=='System Status':
     rows=[]
     for k in ['diabetes','heart','stroke']:
-        for p in [ROOT/'models'/f'{k}_model.pkl',ROOT/'models'/f'{k}_metadata.pkl',ROOT/'results'/k/'model_comparison.csv',ROOT/'datasets'/f'{k}.csv.csv']:
+        for p in [ROOT/'models'/f'{k}_model.pkl',ROOT/'models'/f'{k}_metadata.pkl',ROOT/'results'/k/'model_comparison.csv',ROOT/'datasets'/f'{k}.csv.gz']:
             rows.append({'File':str(p.relative_to(ROOT)),'Available':p.exists()})
     st.dataframe(pd.DataFrame(rows)); st.caption('File presence only; not clinical or inference validation.')
 elif page=='Model performance':
